@@ -6,6 +6,16 @@ Installs Endpoint Agent as a Windows service.
 Copies endpoint-agent.exe to Program Files, writes machine-level configuration,
 creates the Windows service, and optionally starts it. The script avoids printing
 secret values and rolls back service/config changes if installation fails.
+
+.PARAMETER SelfUpdateAllowedHosts
+Comma-separated, exact (no wildcard or suffix match) host allowlist for signed
+self-update downloads; requires -SelfUpdateEnabled. Every redirect hop is
+checked against the same list. For GitHub release assets the canonical value is
+"github.com,release-assets.githubusercontent.com": github.com/.../releases/download
+URLs redirect to release-assets.githubusercontent.com. The old asset host
+objects.githubusercontent.com may be appended for backward compatibility, but a
+list without release-assets.githubusercontent.com rejects every GitHub release
+download with POLICY_URL_REJECTED (platform-agent#273).
 #>
 
 [CmdletBinding()]
