@@ -14,7 +14,10 @@ $parseTargets = @(
     "installers\windows\install.ps1",
     "installers\windows\uninstall.ps1",
     "installers\windows\bootstrap-package.Tests.ps1",
-    "installers\windows\install.Tests.ps1"
+    "installers\windows\install.Tests.ps1",
+    "installers\windows\msi\rollback-journal.ps1",
+    "installers\windows\msi\rollback-journal.Tests.ps1",
+    "installers\windows\msi\rollback-journal.TestChild.ps1"
 )
 $parsedAsts = @{}
 
@@ -73,7 +76,8 @@ Import-Module $pester.Path -Force
 $failedCount = 0
 $pesterTargets = @(
     "installers\windows\bootstrap-package.Tests.ps1",
-    "installers\windows\install.Tests.ps1"
+    "installers\windows\install.Tests.ps1",
+    "installers\windows\msi\rollback-journal.Tests.ps1"
 )
 
 foreach ($relativeTestPath in $pesterTargets) {
