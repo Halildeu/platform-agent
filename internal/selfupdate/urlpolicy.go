@@ -10,8 +10,17 @@ import (
 // #6). The AllowedHosts set is explicit (the backend release catalog's
 // canonical ASCII hostnames). There is no substring/suffix matching — only
 // exact, case-insensitive hostname equality.
+//
+// Canonical GitHub release value (platform-agent#273): the catalog's
+// github.com/.../releases/download/... URL answers with a 302 to
+// release-assets.githubusercontent.com, and CheckRedirectChain checks every
+// hop against this same list, so both hosts are required.
+// objects.githubusercontent.com is GitHub's previous release-asset host and
+// may be kept only for backward compatibility; a list that has it but not
+// release-assets.githubusercontent.com makes every GitHub download fail with
+// POLICY_URL_REJECTED.
 type URLPolicy struct {
-	AllowedHosts []string // e.g. {"github.com", "objects.githubusercontent.com"}
+	AllowedHosts []string // e.g. {"github.com", "release-assets.githubusercontent.com"}
 	MaxRedirects int      // hard cap on redirect hops (e.g. 5)
 }
 

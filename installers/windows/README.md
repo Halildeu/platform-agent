@@ -190,6 +190,30 @@ Enrolled agent icin:
 Secret degerleri komut gecmisinde kalabilecegi icin production installer fazinda
 Windows Credential Manager veya DPAPI store'a tasinacaktir.
 
+### Self-update host allowlist (platform-agent#273)
+
+`-SelfUpdateEnabled` ile kurulumda `-SelfUpdateAllowedHosts` zorunludur ve
+`ENDPOINT_AGENT_SELF_UPDATE_ALLOWED_HOSTS` olarak yazilir. Eslesme tam host
+esitligidir (wildcard/suffix yok) ve yonlendirme zincirindeki her hop ayni
+listeye karsi ayri ayri dogrulanir.
+
+GitHub release asset'leri icin kanonik deger:
+
+```powershell
+-SelfUpdateAllowedHosts "github.com,release-assets.githubusercontent.com"
+```
+
+Katalogdaki `https://github.com/Halildeu/platform-agent/releases/download/<tag>/endpoint-agent.exe`
+URL'i 302 ile `release-assets.githubusercontent.com` hostuna yonlenir; bu host
+listede yoksa her indirme `POLICY_URL_REJECTED` / `host not in allowlist` ile
+reddedilir. `objects.githubusercontent.com` GitHub'in onceki asset hostudur;
+geriye donuk dayaniklilik icin listeye eklenebilir ama tek basina yeterli
+degildir.
+
+Mevcut bir cihazda deger eskiyse yeni deger `-Force` declarative replacement ile
+tum self-update parametreleriyle birlikte yeniden verilmelidir (bkz. bolum 1);
+bootstrap eski policy degerlerini miras almaz.
+
 -------------------------------------------------------------------------------
 ## 3. Logging
 -------------------------------------------------------------------------------
