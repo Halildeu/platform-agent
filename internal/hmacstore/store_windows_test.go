@@ -9,27 +9,28 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"golang.org/x/sys/windows"
 )
 
-// skipIfNotElevated detects the Windows CI runner pattern: GitHub
-// Actions windows-latest runs Go tests as a non-elevated user, so
-// SetHardenedACL fails with "This security ID may not be assigned as
-// the owner of this object" when it tries to set the file owner to
-// LocalSystem. Production code paths (Windows service running as
-// LocalSystem, install.ps1 with Assert-Administrator gate) always
-// have the required privileges. Tests that exercise Write end-to-end
-// must skip when those privileges are absent rather than fail CI;
-// the Codex 019e7314 must_fix #4 acceptance is "DPAPI Protect/
-// Unprotect round-trip works", not "the test runner has SYSTEM-level
-// SeRestorePrivilege".
+// skipIfNotElevated skips an end-to-end Write test only when the process
+// token is NOT elevated: SYSTEM/Administrators-only hardening cannot be
+// applied from a standard (or UAC-filtered) token, and production runs as
+// LocalSystem or via an elevated installer. In an elevated token
+// (platform-agent#152: interactive elevated administrator, and the Windows
+// CI runner when elevated) SetHardenedACL must succeed, so a hardening error
+// is reported as a FAILURE instead of being hidden behind a skip.
 func skipIfNotElevated(t *testing.T, err error) {
 	t.Helper()
 	if err == nil {
 		return
 	}
+	if windows.GetCurrentProcessToken().IsElevated() {
+		return
+	}
 	if strings.Contains(err.Error(), "may not be assigned as the owner") ||
 		strings.Contains(err.Error(), "harden") && strings.Contains(err.Error(), "acl") {
-		t.Skipf("skip: requires elevated/SYSTEM context (got %v)", err)
+		t.Skipf("skip: process token is not elevated (got %v)", err)
 	}
 }
 

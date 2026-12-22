@@ -4,8 +4,10 @@
 // expose the same Store type but always return ErrUnsupportedOS so the
 // auto-enroll runner can compile and unit-test on darwin/linux.
 //
-// Atomic write semantics: writes go to a "<path>.tmp" first, are
-// fsync'd, ACL-hardened, then os.Rename'd onto <path>. The final path's
+// Atomic write semantics: writes go to a new "<path>.tmp-<random>" file
+// that is created with its protected SYSTEM + Administrators DACL already in
+// place (verified before any byte is written), are fsync'd, ACL-hardened
+// (owner), then os.Rename'd onto <path>. The final path's
 // ACL is re-applied after rename to defend against edge cases where
 // rename does not carry the temp file's DACL (Codex iter-3 guardrail).
 package dpapi
