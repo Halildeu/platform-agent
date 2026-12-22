@@ -496,6 +496,18 @@ func TestCreateHardenedTempFileCreateError(t *testing.T) {
 // sense); a non-elevated token is reported as SKIP with its reason, never as
 // a pass. In an elevated token a failure is a test failure. The DACL must
 // hold exactly one SYSTEM and one Administrators full-control ACE.
+//
+// The file is hardened before its directory. The hardened directory DACL is
+// protected and carries no inheritable ACE, so hardening the directory first
+// strips every inherited ACE from a child that still has only inherited ACEs
+// and leaves it with an empty DACL; its owner then has no WRITE_OWNER and the
+// owner change fails with ERROR_ACCESS_DENIED. Store.Write never reaches that
+// state: it hardens the directory before any file exists or only while the
+// existing store file already has its own protected DACL, and it hardens only
+// files that CreateHardenedTempFile created with the protected DACL. Hardening
+// the file first keeps this test on that path, and the final pass re-reads
+// both objects after both calls, so the directory step must also leave the
+// already hardened file intact.
 func TestSetHardenedACLRealPathElevated(t *testing.T) {
 	elevated := isElevatedProcess()
 	t.Logf("process token elevated=%v", elevated)
@@ -510,10 +522,8 @@ func TestSetHardenedACLRealPathElevated(t *testing.T) {
 	if err := os.WriteFile(file, []byte("x"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for _, p := range []string{dir, file} {
-		if err := SetHardenedACL(p); err != nil {
-			t.Fatalf("SetHardenedACL(%s) in an elevated token: %v", p, err)
-		}
+	checkHardened := func(p string) {
+		t.Helper()
 		sd, err := windows.GetNamedSecurityInfo(p, windows.SE_FILE_OBJECT,
 			windows.OWNER_SECURITY_INFORMATION|windows.DACL_SECURITY_INFORMATION)
 		if err != nil {
@@ -530,5 +540,15 @@ func TestSetHardenedACLRealPathElevated(t *testing.T) {
 			t.Fatalf("%s DACL: %v (%s)", p, err, sd.String())
 		}
 		t.Logf("%s -> %s", p, sd.String())
+	}
+	for _, p := range []string{file, dir} {
+		if err := SetHardenedACL(p); err != nil {
+			t.Fatalf("SetHardenedACL(%s) in an elevated token: %v", p, err)
+		}
+		checkHardened(p)
+	}
+	// Final state: both objects, after both calls.
+	for _, p := range []string{file, dir} {
+		checkHardened(p)
 	}
 }
