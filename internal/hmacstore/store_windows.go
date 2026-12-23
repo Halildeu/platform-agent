@@ -81,11 +81,11 @@ func (s *Store) Write(ctx context.Context, cred Credential) error {
 		return fmt.Errorf("harden hmac config dir acl: %w", err)
 	}
 
-	tmp := s.Path + ".tmp"
-	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
+	f, err := dpapi.CreateHardenedTempFile(s.Path)
 	if err != nil {
-		return fmt.Errorf("open hmac credential temp %s: %w", tmp, err)
+		return fmt.Errorf("hmac credential temp: %w", err)
 	}
+	tmp := f.Name()
 	cleanup := func() { _ = os.Remove(tmp) }
 	if _, err := f.Write(cipher); err != nil {
 		f.Close()
